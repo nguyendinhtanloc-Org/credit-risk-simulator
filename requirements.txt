@@ -1,0 +1,11 @@
+duckdb>=1.1.0
+polars>=1.12.0
+pyarrow>=18.0.0
+numpy>=2.0.0
+pandas>=2.2.0
+scipy>=1.14.0
+scikit-learn>=1.5.0
+statsmodels>=0.14.0
+pyyaml>=6.0.2
+plotly>=5.24.0
+streamlit>=1.40.0
