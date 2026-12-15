@@ -1,0 +1,73 @@
+# Business, Risk, and Financial Assumptions
+# Documented and justified in docs/methodology.md
+
+dataset:
+  name: "Lending Club Loan Data (2007-2020Q3)"
+  snapshot_date: "2020-09-30"
+  matured_statuses:
+    good:
+      - "Fully Paid"
+    bad:
+      - "Charged Off"
+      - "Default"
+
+# Out-of-Time (OOT) windows respecting full loan maturation to eliminate Right-Censoring Bias
+# Architecture: 1 unified Pure Application Scorecard (with `term` as a feature)
+# - Joint Train: 2012-2014 (both 36m & 60m)
+# - Joint OOT: 2015Q1-2015Q3 (both 36m & 60m fully matured by 2020-09-30)
+# - Extended 36m OOT: 2016-2017Q3 (extra drift/stability check on newer 36m vintages)
+time_windows:
+  joint_train:
+    start_date: "2012-01-01"
+    end_date: "2014-12-31"
+  joint_oot:
+    start_date: "2015-01-01"
+    end_date: "2015-09-30"
+  extended_36m_oot:
+    start_date: "2016-01-01"
+    end_date: "2017-09-30"
+  matured_cutoff:
+    term_36m_max_issue_date: "2017-09-30"
+    term_60m_max_issue_date: "2015-09-30"
+
+# Financial Assumptions for Net Profit & Annualized ROI
+finance:
+  default_cof_annual_rate: 0.05       # 5.0% annual Cost of Funds (configurable 3%-10% in Simulator)
+  cof_stress_bump: 0.02               # +2.0% stress scenario for Risk Policy Memo
+  default_opex_rate: 0.01             # 1.0% origination & servicing OpEx (configurable 0%-3%)
+  amortizing_duration_factor: 0.55    # Effective principal-weighted duration factor for amortizing loans
+  fallback_life_years:
+    36: 3.0
+    60: 5.0
+
+# Credit Scorecard Scaling (Standard Banking PDO Formulation)
+scorecard:
+  min_score: 300
+  max_score: 850
+  base_score: 600
+  base_odds: 10.0                     # 10:1 Good-to-Bad odds at base_score
+  pdo: 50                             # Points to Double the Odds
+  iv_min_threshold: 0.02
+  iv_suspicious_threshold: 0.50       # Trigger leakage warning if IV > 0.50
+
+# Validation Gates (OOT Test Set)
+validation_gates:
+  min_gini: 0.35
+  min_ks: 0.25
+  max_psi_stable: 0.10
+  max_psi_warning: 0.25
+
+# Candidate Hard Knock-out Rules (quantified in Module 2 & toggleable in Simulator)
+knockout_rules:
+  high_dti_and_inquiries:
+    description: "DTI > 35% AND >= 3 credit inquiries in last 6 months"
+    min_dti: 35.0
+    min_inq_last_6mths: 3
+  long_term_low_fico:
+    description: "60-month term AND FICO average < 660 (Pure Application rule)"
+    term_months: 60
+    max_fico_avg: 660
+  high_revol_and_delinq:
+    description: "Revolving utilization > 85% AND >= 2 delinquencies in last 2 years"
+    min_revol_util: 85.0
+    min_delinq_2yrs: 2

@@ -1,0 +1,91 @@
+# Leakage Firewall Configuration
+# Single source of truth separating Origination-only features from Post-Origination columns.
+# Enforced automatically by src/data/leakage_guard.py and tests/test_leakage_guard.py.
+
+# 1. Pure Application Scorecard Features (strictly available at loan application time)
+origination_allowlist:
+  numeric:
+    - loan_amnt
+    - annual_inc
+    - dti
+    - inq_last_6mths
+    - revol_util
+    - revol_bal
+    - delinq_2yrs
+    - open_acc
+    - total_acc
+    - pub_rec
+    - pub_rec_bankruptcies
+    - mort_acc
+    - fico_range_low
+    - fico_range_high
+  categorical:
+    - term
+    - emp_length
+    - home_ownership
+    - purpose
+    - verification_status
+  date_derived:
+    - earliest_cr_line # Used to compute credit_history_months = issue_d - earliest_cr_line
+
+# 2. Internal Lending Club Pricing/Grading Columns
+# Available at origination, but represent Lending Club's own internal credit model output.
+# Excluded from Pure Application Scorecard; retained ONLY for Portfolio Analysis & Benchmark comparison.
+benchmark_columns:
+  - grade
+  - sub_grade
+  - int_rate
+  - installment
+
+# 3. Metadata & Time Splitting Columns (never fed directly as predictive features)
+metadata_columns:
+  - id
+  - issue_d
+  - addr_state
+
+# 4. Target & Realized Cashflow Columns (ONLY for Target definition, Vintage, LGD, and Net Profit)
+target_and_cashflow_columns:
+  - loan_status
+  - total_pymnt
+  - total_pymnt_inv
+  - total_rec_prncp
+  - total_rec_int
+  - total_rec_late_fee
+  - recoveries
+  - collection_recovery_fee
+  - last_pymnt_d
+  - last_pymnt_amnt
+
+# 5. Strict Post-Origination Blocklist (MUST NEVER enter feature matrix; unit-tested)
+post_origination_blocklist:
+  - loan_status
+  - total_pymnt
+  - total_pymnt_inv
+  - total_rec_prncp
+  - total_rec_int
+  - total_rec_late_fee
+  - recoveries
+  - collection_recovery_fee
+  - out_prncp
+  - out_prncp_inv
+  - last_pymnt_d
+  - last_pymnt_amnt
+  - next_pymnt_d
+  - last_credit_pull_d
+  - last_fico_range_high
+  - last_fico_range_low
+  - pymnt_plan
+  - hardship_flag
+  - hardship_type
+  - hardship_reason
+  - hardship_status
+  - hardship_amount
+  - debt_settlement_flag
+  - settlement_status
+  - settlement_amount
+  - settlement_percentage
+
+# 6. Redundant Origination Columns (available at origination, excluded to avoid collinearity with loan_amnt)
+redundant_origination_excluded:
+  - funded_amnt
+  - funded_amnt_inv
